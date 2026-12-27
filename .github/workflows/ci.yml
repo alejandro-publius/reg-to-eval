@@ -16,11 +16,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install
         # ruff is pinned: an unpinned linter turns every upstream release into
         # a red build on untouched code. Bump it deliberately, with the fixes.
@@ -32,3 +35,17 @@ jobs:
         # Inspect loop against a mock model (~4s) and are the only tests that
         # exercise the judge plumbing end to end.
         run: pytest tests/ -q
+      - name: Run the installed wheel outside the checkout
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          python -m pip install --force-reinstall --no-deps "$RUNNER_TEMP"/wheels/reg_to_eval-*.whl
+          cd "$RUNNER_TEMP"
+          python -I -m reg_to_eval > mock.json
+          python -I -m reg_to_eval --log logs/*.eval > saved.json
+          cmp mock.json saved.json
+          python -I - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("mock.json").read_text())
+          assert report["samples"] == report["unscored"] == 16
+          PY

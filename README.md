@@ -17,12 +17,42 @@ rather than papered over.
 
 ## Quickstart
 
-Runs entirely offline against Inspect's built-in `mockllm/model` — no API key,
-no network call, no cost. Requires Python 3.10+.
+Requires Python 3.10+. Once installed, the check runs offline with Inspect's
+`mockllm/model` in both roles. It supplies zero billed usage for the canned
+replies so the mock can run without a tokenizer download or an API key.
 
 ```bash
 git clone https://github.com/alejandro-publius/reg-to-eval && cd reg-to-eval
 pip install -e ".[dev]"
+python -m reg_to_eval
+```
+
+The command runs all 16 cases, saves an Inspect log under `logs/` and prints
+JSON. It also works outside the checkout after a regular `pip install .`.
+The mock gives no verdicts, so expect **0 of 16 scored**, `coverage` of 0
+and `accuracy_on_scored` of `null`. To summarize a saved log without rerunning
+the task, use `python -m reg_to_eval --log PATH_TO_LOG.eval`.
+
+### Reading a partial result
+
+Inspect excludes unscored cases from accuracy. If one case passes, one fails
+and a third has no verdict, the scored accuracy is 1/2 and coverage is 2/3.
+The possible fraction correct across all three cases ranges from 1/3 to 2/3.
+The JSON field `all_sample_accuracy_bounds` gives those extremes by treating
+all missing verdicts as failures or successes. This range describes missing
+grades only. It carries no statistical confidence level.
+
+The summary lists the unscored IDs and uses the scores already in the log.
+It expects a successful, single-epoch disclosure run with a score record for
+every evaluated sample. A deliberately limited run covers only its own cases.
+
+### Running Inspect directly
+
+Inspect's default mock estimates token usage and may download a tokenizer
+on first use. With that cache available, run the original command from the
+checkout.
+
+```bash
 inspect eval src/reg_to_eval/ai_disclosure.py --model mockllm/model
 ```
 

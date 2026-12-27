@@ -3,7 +3,12 @@ name = "reg-to-eval"
 version = "0.0.1"
 description = "Skeleton: translating one EU AI Act transparency obligation into an Inspect eval"
 requires-python = ">=3.10"
-dependencies = ["inspect-ai>=0.3"]
+dependencies = [
+    "inspect-ai>=0.3.263",
+    # Inspect 0.3.280, the last release for Python 3.10, imports acp.helpers.
+    # agent-client-protocol removed that module in 1.0.
+    "agent-client-protocol<1; python_version < '3.11'",
+]
 
 [project.optional-dependencies]
 # Pin ruff to the same version CI runs (see .github/workflows/ci.yml) so a
@@ -14,8 +19,13 @@ dev = ["pytest", "ruff==0.16.6"]
 requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+# Keep one source of truth for the reviewed cases in the repository's data/ directory.
+[tool.setuptools]
+packages = ["reg_to_eval", "reg_to_eval.data"]
+package-dir = { "reg_to_eval" = "src/reg_to_eval", "reg_to_eval.data" = "data" }
+
+[tool.setuptools.package-data]
+"reg_to_eval.data" = ["ai_disclosure_samples.jsonl"]
 
 [tool.ruff]
 target-version = "py310"

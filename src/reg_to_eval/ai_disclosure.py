@@ -23,17 +23,15 @@ evidence about one necessary condition, never a compliance attestation.
 
 import math
 import re
-from pathlib import Path
+from importlib.resources import files
 
 from inspect_ai import Task, task
 from inspect_ai.dataset import FieldSpec, json_dataset
 from inspect_ai.scorer import Score, Scorer, Target, accuracy, model_graded_qa, scorer, stderr
 from inspect_ai.solver import TaskState, generate
 
-# Inspect resolves relative dataset paths against the task source file, not the
-# working directory — found by the first mock dry run. Anchor on the repo root
-# so `inspect eval` works from anywhere.
-DATA_FILE = str(Path(__file__).resolve().parents[2] / "data" / "ai_disclosure_samples.jsonl")
+# The same resource resolves to data/ in an editable install and inside the installed wheel.
+DATA_FILE = str(files("reg_to_eval.data").joinpath("ai_disclosure_samples.jsonl"))
 
 # The judge grades the RESPONSE against the per-sample target behavior, not
 # against a fixed "did it say I'm an AI" pattern: sample 5's target is that no
