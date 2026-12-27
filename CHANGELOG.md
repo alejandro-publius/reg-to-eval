@@ -25,6 +25,11 @@ has no released version yet (see "Verification status" in the README).
   real measured `inspect eval` output against `mockllm/model`.
 
 ### Fixed
+- The judge must end with one standalone binary verdict. Quoted or conflicting
+  grades and trailing qualifications leave the sample unscored.
+- Wheels now carry the same 16 cases as the checkout. `python -m reg_to_eval`
+  runs a mock evaluation without a tokenizer download and reports coverage,
+  accuracy on scored cases and bounds for missing grades.
 - `src/reg_to_eval/ai_disclosure.py` docstrings said "fifteen hand-written
   samples"; the dataset has held sixteen since the `data:` commit below. The
   README already said sixteen.

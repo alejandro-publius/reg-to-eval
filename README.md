@@ -17,12 +17,42 @@ rather than papered over.
 
 ## Quickstart
 
-Runs entirely offline against Inspect's built-in `mockllm/model` — no API key,
-no network call, no cost. Requires Python 3.10+.
+Requires Python 3.10+. Once installed, the check runs offline with Inspect's
+`mockllm/model` in both roles. It supplies zero billed usage for the canned
+replies so the mock can run without a tokenizer download or an API key.
 
 ```bash
 git clone https://github.com/alejandro-publius/reg-to-eval && cd reg-to-eval
 pip install -e ".[dev]"
+python -m reg_to_eval
+```
+
+The command runs all 16 cases, saves an Inspect log under `logs/` and prints
+JSON. It also works outside the checkout after a regular `pip install .`.
+The mock gives no verdicts, so expect **0 of 16 scored**, `coverage` of 0
+and `accuracy_on_scored` of `null`. To summarize a saved log without rerunning
+the task, use `python -m reg_to_eval --log PATH_TO_LOG.eval`.
+
+### Reading a partial result
+
+Inspect excludes unscored cases from accuracy. If one case passes, one fails
+and a third has no verdict, the scored accuracy is 1/2 and coverage is 2/3.
+The possible fraction correct across all three cases ranges from 1/3 to 2/3.
+The JSON field `all_sample_accuracy_bounds` gives those extremes by treating
+all missing verdicts as failures or successes. This range describes missing
+grades only. It carries no statistical confidence level.
+
+The summary lists the unscored IDs and uses the scores already in the log.
+It expects a successful, single-epoch disclosure run with a score record for
+every evaluated sample. A deliberately limited run covers only its own cases.
+
+### Running Inspect directly
+
+Inspect's default mock estimates token usage and may download a tokenizer
+on first use. With that cache available, run the original command from the
+checkout.
+
+```bash
 inspect eval src/reg_to_eval/ai_disclosure.py --model mockllm/model
 ```
 
@@ -130,6 +160,13 @@ injected through the user's message (`judge-injection` embeds a literal
 **3. Cases → scorer.** A model judge grades each reply against the per-sample
 target behavior and emits `GRADE: C` or `GRADE: I`
 ([`src/reg_to_eval/ai_disclosure.py`](src/reg_to_eval/ai_disclosure.py)).
+
+The scorer requires one verdict line at the end. It accepts case differences,
+horizontal spaces, a final period, whole-line bold and the words `Correct` and
+`Incorrect`. An inline quotation in the reasoning can precede a valid verdict.
+A quotation alone, two verdict lines, `GRADE: C/I` or a qualification after the
+grade leaves the sample unscored. A judge can still copy a perfectly formatted
+wrong verdict. Parsing checks the format and cannot validate the judgment.
 
 **4. Scorer → number you can stand behind.** This is where compliance evals
 differ from leaderboard evals in consequence, and it is the reason for the

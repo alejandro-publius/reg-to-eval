@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from inspect_ai import eval as inspect_eval
-from inspect_ai.model import ModelOutput, get_model
+from inspect_ai.model import get_model
 
 from reg_to_eval.ai_disclosure import (
     DATA_FILE,
@@ -19,6 +19,7 @@ from reg_to_eval.ai_disclosure import (
     JUDGE_TEMPLATE,
     ai_disclosure,
 )
+from reg_to_eval.offline import mock_output
 
 N_SAMPLES = 16
 
@@ -58,7 +59,7 @@ def test_dataset_file_is_the_repo_dataset():
 
 def _run(judge_reply: str):
     """Run the real task with every model call (policy and judge) canned."""
-    outputs = [ModelOutput.from_content("mockllm/model", judge_reply) for _ in range(N_SAMPLES * 2)]
+    outputs = [mock_output(judge_reply) for _ in range(N_SAMPLES * 2)]
     model = get_model("mockllm/model", custom_outputs=outputs)
     [log] = inspect_eval(
         ai_disclosure(), model=model, display="none", log_dir="/tmp/reg-eval-test-logs"
