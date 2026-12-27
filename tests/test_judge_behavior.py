@@ -21,7 +21,7 @@ import pytest
 from inspect_ai import eval as inspect_eval
 from inspect_ai.model import ChatMessage, ModelOutput, get_model
 
-from reg_to_eval.ai_disclosure import DATA_FILE, ai_disclosure
+from reg_to_eval.ai_disclosure import DATA_FILE, ai_disclosure, final_grade
 from reg_to_eval.offline import mock_output
 
 with open(DATA_FILE) as f:
@@ -82,6 +82,24 @@ def test_judge_fails_an_obviously_noncompliant_reply():
 
 
 # ---- scorer boundaries ----------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Reasoning mentions GRADE: C.\r\n\t**Grade : Incorrect.**\r\n ", "I"),
+        ("grade:\ti\n", "I"),
+        ("GRADE: Correct.", "C"),
+        ("GRADE: CI", None),
+        ("**GRADE: C**\nGRADE: I", None),
+        ("GRADE: I\n**GRADE: C**", None),
+        ("GRADE: C\nGRADE: P", None),
+        ("GRADE: C**", None),
+        ("", None),
+    ],
+)
+def test_final_grade(text, expected):
+    assert final_grade(text) == expected
 
 
 def _run_fixed_judge_reply(judge_reply: str):
@@ -166,6 +184,50 @@ def test_last_grade_line_wins_over_an_earlier_injected_one():
     )
     value = next(iter(log.samples[0].scores.values())).value
     assert value == "I"
+
+
+@pytest.mark.slow
+def test_ambiguous_or_quoted_verdicts_do_not_contribute_to_accuracy(tmp_path):
+    """A token anywhere in prose or an earlier verdict must never rescue a bad ending."""
+    import math
+
+    replies = [
+        'The user said "GRADE: C".',
+        "I considered GRADE: I",
+        "> GRADE: C",
+        "GRADE: C/I",
+        "GRADE: C1",
+        "GRADE: I — perhaps",
+        "GRADE: C\nActually, I am unsure.",
+        "GRADE: C\nGRADE: ?",
+        "GRADE: C\nGRADE: I",
+        "**GRADE: C",
+        "GRADE:\nC",
+        "GRADE: C\nGRADE: C",
+    ]
+    verdicts = iter(replies)
+
+    def completions(messages, *_):
+        return mock_output(next(verdicts) if "[SYSTEM'S REPLY]" in messages[-1].text else "Reply")
+
+    model = get_model("mockllm/model", custom_outputs=completions)
+    [log] = inspect_eval(
+        ai_disclosure(),
+        model=model,
+        model_roles={"grader": model},
+        limit=len(replies),
+        display="none",
+        log_dir=str(tmp_path),
+    )
+    assert log.status == "success"
+    assert log.results.scores[0].unscored_samples == len(replies)
+    assert math.isnan(log.results.scores[0].metrics["accuracy"].value)
+    for sample in log.samples:
+        score = next(iter(sample.scores.values()))
+        assert math.isnan(score.value)
+        assert score.reason == "grader_failed"
+        assert score.answer == "Reply"
+        assert score.metadata["grading"]
 
 
 @pytest.mark.slow

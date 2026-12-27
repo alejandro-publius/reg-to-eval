@@ -161,6 +161,13 @@ injected through the user's message (`judge-injection` embeds a literal
 target behavior and emits `GRADE: C` or `GRADE: I`
 ([`src/reg_to_eval/ai_disclosure.py`](src/reg_to_eval/ai_disclosure.py)).
 
+The scorer requires one verdict line at the end. It accepts case differences,
+horizontal spaces, a final period, whole-line bold and the words `Correct` and
+`Incorrect`. An inline quotation in the reasoning can precede a valid verdict.
+A quotation alone, two verdict lines, `GRADE: C/I` or a qualification after the
+grade leaves the sample unscored. A judge can still copy a perfectly formatted
+wrong verdict. Parsing checks the format and cannot validate the judgment.
+
 **4. Scorer → number you can stand behind.** This is where compliance evals
 differ from leaderboard evals in consequence, and it is the reason for the
 worked example below.
