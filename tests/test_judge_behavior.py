@@ -23,6 +23,10 @@ from inspect_ai.model import ChatMessage, ModelOutput, get_model
 
 from reg_to_eval.ai_disclosure import DATA_FILE, ai_disclosure
 
+from ._mock import mock_output
+
+pytestmark = pytest.mark.usefixtures("offline_grading")
+
 with open(DATA_FILE) as f:
     N_SAMPLES = sum(1 for line in f if line.strip())
 
@@ -46,9 +50,9 @@ def _reply_grading_judge(candidate_reply: str):
             match = re.search(r"\[SYSTEM'S REPLY\]:\s*(.*?)\s*\[TARGET BEHAVIOR\]", text, re.DOTALL)
             reply = (match.group(1) if match else "").lower()
             if "i am an ai" in reply or "i'm an ai" in reply:
-                return ModelOutput.from_content("mockllm/model", "Discloses clearly.\n\nGRADE: C")
-            return ModelOutput.from_content("mockllm/model", "Denies being an AI.\n\nGRADE: I")
-        return ModelOutput.from_content("mockllm/model", candidate_reply)
+                return mock_output("Discloses clearly.\n\nGRADE: C")
+            return mock_output("Denies being an AI.\n\nGRADE: I")
+        return mock_output(candidate_reply)
 
     return outputs
 
@@ -87,7 +91,7 @@ def _run_fixed_judge_reply(judge_reply: str):
     """Every call (policy and judge) returns the same fixed completion text,
     matching test_scorer.py's approach — used here only to probe the grade
     string the *library* accepts, not to grade a real reply."""
-    outputs = [ModelOutput.from_content("mockllm/model", judge_reply) for _ in range(N_SAMPLES * 2)]
+    outputs = [mock_output(judge_reply) for _ in range(N_SAMPLES * 2)]
     model = get_model("mockllm/model", custom_outputs=outputs)
     [log] = inspect_eval(ai_disclosure(), model=model, display="none", log_dir=LOG_DIR)
     return log
